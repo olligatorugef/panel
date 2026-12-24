@@ -20,6 +20,7 @@
         "laravel/helpers": "^1.10",
         "laravel/mcp": "^1.4",
         "laravel/passkeys": "^0.3",
+        "laravel/passport": "^13.14",
         "laravel/sanctum": "^4.5",
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",

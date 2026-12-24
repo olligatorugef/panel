@@ -32,6 +32,7 @@ use App\Models\WebhookConfiguration;
 use App\Observers\AuditObserver;
 use App\Services\Helpers\PluginService;
 use App\Services\Helpers\SoftwareVersionService;
+use Carbon\CarbonInterval;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Passport\Passport;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Health\Checks\Checks\QueueCheck;
 use Spatie\Health\Facades\Health;
@@ -98,6 +100,11 @@ class AppServiceProvider extends ServiceProvider
 
         Sanctum::usePersonalAccessTokenModel(ApiKey::class);
 
+        // OAuth for MCP clients: short lived access tokens, refreshed by the client.
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
+        Passport::authorizationView('mcp.authorize');
+
         Gate::define('viewApiDocs', fn () => true);
 
         $bearerTokens = fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer'));
@@ -139,6 +146,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // The panel registers only the OAuth routes MCP needs, in routes/ai.php.
+        Passport::ignoreRoutes();
+
         $this->app->bind(LoginResponseContract::class, LoginResponse::class);
 
         // Registered here rather than in boot() so it's in place before the panel providers load

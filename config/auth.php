@@ -14,6 +14,13 @@ return [
             'driver' => 'token',
             'provider' => 'users',
         ],
+
+        // OAuth access tokens of MCP clients (Laravel Passport). Kept apart from the
+        // Sanctum API keys, which stay on their own guard.
+        'mcp' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
     ],
 
     'passwords' => [

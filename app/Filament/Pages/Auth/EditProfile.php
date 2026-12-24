@@ -15,6 +15,7 @@ use App\Models\UserSSHKey;
 use App\Rules\IpRange;
 use App\Services\Helpers\LanguageService;
 use App\Services\Helpers\ThemeService;
+use App\Services\Mcp\McpConnectionService;
 use App\Services\Ssh\KeyCreationService;
 use App\Services\Users\UserSessionService;
 use App\Services\Users\UserUpdateService;
@@ -413,6 +414,47 @@ class EditProfile extends BaseEditProfile
                                         ->hiddenLabel()
                                         ->visible(fn (User $user) => !$user->apiKeys()->exists()),
                                 ]),
+                        ]),
+                    Section::make(trans('mcp.connections.title'))
+                        ->description(trans('mcp.connections.description'))
+                        ->visible(fn () => config('panel.mcp.enabled'))
+                        ->schema([
+                            Repeater::make('mcp_connections')
+                                ->hiddenLabel()
+                                ->addable(false)
+                                ->reorderable(false)
+                                ->dehydrated(false)
+                                ->afterStateHydrated(fn (Repeater $component, User $user, McpConnectionService $connections) => $component->state(
+                                    $connections->list($user)->map(fn (array $connection) => [
+                                        'client_id' => $connection['client_id'],
+                                        'name' => $connection['name'],
+                                        'connected' => trans('mcp.connections.connected', ['date' => $connection['connected_at']->diffForHumans()]),
+                                    ])->all()
+                                ))
+                                ->itemLabel(fn ($state) => $state['name'] ?? null)
+                                ->deleteAction(function (Action $action) {
+                                    $action->label(trans('mcp.connections.revoke'))->requiresConfirmation()->action(function (array $arguments, Repeater $component, User $user, McpConnectionService $connections) {
+                                        $items = $component->getState();
+                                        $clientId = $items[$arguments['item']]['client_id'] ?? null;
+
+                                        if (is_string($clientId)) {
+                                            $connections->revoke($user, $clientId);
+                                        }
+
+                                        unset($items[$arguments['item']]);
+
+                                        $component->state($items);
+                                    });
+                                })
+                                ->schema([
+                                    TextEntry::make('connected')->hiddenLabel(),
+                                ])
+                                ->visible(fn (Get $get) => filled($get('mcp_connections'))),
+
+                            TextEntry::make('no_mcp_connections')
+                                ->state(trans('mcp.connections.none'))
+                                ->hiddenLabel()
+                                ->visible(fn (Get $get) => blank($get('mcp_connections'))),
                         ]),
                 ]),
             Tab::make('ssh_keys')

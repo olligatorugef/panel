@@ -48,6 +48,7 @@ class Kernel extends ConsoleKernel
 
         // Local files, so this one runs on every app server.
         $schedule->command(CleanServiceBackupFilesCommand::class)->daily();
+        $schedule->command('passport:purge')->daily()->onOneServer();
         $schedule->command(PruneImagesCommand::class)->daily()->onOneServer();
 
         $schedule->command(CheckEggUpdatesCommand::class)->daily()->onOneServer();

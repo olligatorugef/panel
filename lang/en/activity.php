@@ -29,6 +29,9 @@ return [
             'create' => 'Created new API key <b>:identifier</b>',
             'delete' => 'Deleted API key <b>:identifier</b>',
         ],
+        'mcp' => [
+            'revoke' => 'Disconnected MCP app <b>:client</b>',
+        ],
         'ssh-key' => [
             'create' => 'Added SSH key <b>:fingerprint</b> to account',
             'delete' => 'Removed SSH key <b>:fingerprint</b> from account',

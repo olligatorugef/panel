@@ -11,6 +11,7 @@ use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\AccessToken;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -93,10 +94,15 @@ class RouteServiceProvider extends ServiceProvider
             )->by($key);
         });
 
-        // MCP requests are limited per API key, so one assistant cannot use up the user's whole quota.
+        // MCP requests are limited per API key or OAuth connection, so one assistant cannot use up
+        // the user's whole quota. Requests made before signing in are limited per IP.
         RateLimiter::for('api.mcp', function (Request $request) {
             $token = $request->user()?->currentAccessToken();
-            $key = $token instanceof ApiKey ? 'key:' . $token->id : ($request->user()?->uuid ?: $request->ip());
+            $key = match (true) {
+                $token instanceof ApiKey => 'key:' . $token->id,
+                $token instanceof AccessToken => 'oauth:' . $token->oauth_client_id . ':' . $token->oauth_user_id,
+                default => $request->user()?->uuid ?: $request->ip(),
+            };
 
             return Limit::perMinutes(
                 config('http.rate_limit.mcp_period'),

@@ -88,7 +88,7 @@ it('tells who is connected', function () {
     expect($result['username'])->toBe($user->username)
         ->and($result['is_admin'])->toBeFalse()
         ->and($result['servers'])->toBe(1)
-        ->and($result['api_key']['identifier'])->toStartWith(ApiKey::getPrefixForType(ApiKey::TYPE_ACCOUNT));
+        ->and($result['connection']['identifier'])->toStartWith(ApiKey::getPrefixForType(ApiKey::TYPE_ACCOUNT));
 });
 
 it('only lists the servers the user can access', function () {
