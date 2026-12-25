@@ -4,6 +4,7 @@ use App\Http\Middleware\Activity\TrackAPIKey;
 use App\Http\Middleware\Api\AuthenticateIPAccess;
 use App\Http\Middleware\Mcp\EnsureMcpIsEnabled;
 use App\Http\Middleware\Mcp\EnsureOAuthKeys;
+use App\Http\Middleware\Mcp\MarkActivityAsMcp;
 use App\Http\Middleware\Mcp\RequireMcpCredentials;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Mcp\Servers\PelicanServer;
@@ -19,7 +20,7 @@ Route::middleware([EnsureMcpIsEnabled::class, EnsureOAuthKeys::class])->group(fu
     // connection, and every tool call checks the user's permissions like the client API does.
     // The group also covers the GET and DELETE routes laravel/mcp registers next to the POST one.
     Mcp::web('/mcp', PelicanServer::class)
-        ->middleware(['auth:sanctum,mcp', TrackAPIKey::class, AuthenticateIPAccess::class, RequireMcpCredentials::class, 'throttle:api.mcp'])
+        ->middleware([MarkActivityAsMcp::class, 'auth:sanctum,mcp', TrackAPIKey::class, AuthenticateIPAccess::class, RequireMcpCredentials::class, 'throttle:api.mcp'])
         ->name('mcp');
 
     // OAuth discovery and dynamic client registration, as MCP clients expect them.

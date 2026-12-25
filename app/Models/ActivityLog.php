@@ -34,6 +34,7 @@ use LogicException;
  * @property Collection<array-key, mixed> $properties
  * @property Carbon $timestamp
  * @property int|null $api_key_id
+ * @property string|null $via
  * @property-read Model|\Eloquent|null $actor
  * @property-read ApiKey|null $apiKey
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ActivityLogSubject> $subjects
@@ -56,6 +57,7 @@ use LogicException;
  * @method static Builder<static>|ActivityLog whereIp($value)
  * @method static Builder<static>|ActivityLog whereProperties($value)
  * @method static Builder<static>|ActivityLog whereTimestamp($value)
+ * @method static Builder<static>|ActivityLog whereVia($value)
  */
 class ActivityLog extends Model implements HasIcon, HasLabel
 {
@@ -200,7 +202,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
      */
     public function isViaMcp(): bool
     {
-        return $this->properties?->get('via') === 'mcp';
+        return $this->via === 'mcp';
     }
 
     public function getIcon(): BackedEnum
@@ -250,7 +252,33 @@ class ActivityLog extends Model implements HasIcon, HasLabel
 
     public function getIp(): ?string
     {
-        return user()?->can('seeIps activityLog') ? $this->ip : null;
+        return $this->actor?->is(user()) || user()?->can('seeIps activityLog') ? $this->ip : null;
+    }
+
+    /**
+     * The data for an activity's view modal. Filament sends an action's data to
+     * the browser, so only the fields the modal shows are passed, never the IP,
+     * actor or API key columns. Auth events also carry the IP in properties
+     * (withRequestMetadata), so that copy is gated on seeIps like getIp().
+     *
+     * Properties are flattened before the form fills: KeyValue's state cast
+     * mistakes a nested assoc (first value an array) for its own row format and
+     * blanks it.
+     *
+     * @param  array<string, mixed>  $data  the record's attributes, as Filament fills the action with them
+     * @return array{timestamp: mixed, properties: array<string, mixed>}
+     */
+    public static function viewActionData(array $data): array
+    {
+        $canSeeIps = user()?->can('seeIps activityLog') ?? false;
+
+        return [
+            'timestamp' => $data['timestamp'] ?? null,
+            'properties' => collect(Arr::dot($data['properties'] ?? []))
+                ->reject(fn ($value, $key) => $key === 'ip' && !$canSeeIps)
+                ->map(fn ($value) => is_bool($value) || is_null($value) ? var_export($value, true) : $value)
+                ->all(),
+        ];
     }
 
     public function htmlable(): string
@@ -339,7 +367,7 @@ class ActivityLog extends Model implements HasIcon, HasLabel
 
         preg_match_all('/:(?<key>[\w.-]+\w)(?:[^\w:]?|$)/', $event, $matches);
 
-        $exclude = array_merge($matches['key'], ['ip', 'useragent', 'using_sftp', 'via']);
+        $exclude = array_merge($matches['key'], ['ip', 'useragent', 'using_sftp']);
         foreach ($this->properties->keys() as $key) {
             if (!in_array($key, $exclude, true)) {
                 return true;

@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware\Mcp;
 
-use App\Facades\LogTarget;
 use App\Models\ApiKey;
 use Closure;
 use Illuminate\Http\Request;
@@ -17,8 +16,6 @@ class RequireMcpCredentials
      * granted the MCP scope. A browser session is not accepted, so a page cannot make
      * an assistant act in the user's name, and application keys are refused because
      * the MCP tools act as the user.
-     *
-     * Everything logged during the request is marked as done through MCP.
      */
     public function handle(Request $request, Closure $next): mixed
     {
@@ -28,8 +25,6 @@ class RequireMcpCredentials
             || ($token instanceof AccessToken && $token->can(Registrar::OAUTH_SCOPE));
 
         throw_unless($allowed, new AccessDeniedHttpException('The MCP endpoint requires an account API key or an OAuth connection.'));
-
-        LogTarget::setVia('mcp');
 
         return $next($request);
     }
